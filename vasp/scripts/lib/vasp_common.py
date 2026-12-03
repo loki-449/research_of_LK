@@ -423,6 +423,8 @@ def cat_potcar_in_order(
     """Concatenate <Elem>.POTCAR files in element order into final POTCAR."""
     out_dir = Path(target_dir)
     final = out_dir / output_name
+    if not elements:
+        raise ValueError("Cannot assemble POTCAR without any elements")
 
     with final.open("wb") as out_f:
         for elem in elements:
