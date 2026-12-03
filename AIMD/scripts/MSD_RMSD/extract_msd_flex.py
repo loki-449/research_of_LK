@@ -27,6 +27,7 @@ init_imports()
 
 from path_config import add_work_root_argument, resolve_work_root, work_root_from_args
 from msd_common import (
+    InsufficientTrajectoryFramesError,
     aimd_dir_of,
     compute_msd_by_element,
     ensure_result_dirs,
@@ -131,7 +132,11 @@ def extract_one(
         print(f"  [dry-run] would write + publish under {wr}")
         return True
 
-    positions, elem_map = read_xdatcar(xdatcar)
+    try:
+        positions, elem_map = read_xdatcar(xdatcar)
+    except InsufficientTrajectoryFramesError as exc:
+        print(f"  ERROR: {exc}")
+        return False
     elems = elements or unique_elements(elem_map, order=element_order)
     print(
         f"  frames: {positions.shape[0]}, atoms: {positions.shape[1]}, "

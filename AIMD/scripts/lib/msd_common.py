@@ -29,6 +29,10 @@ LOCAL_DAT_NAME = "msd_data.dat"
 AIMD_SUBDIR = "AIMD"
 
 
+class InsufficientTrajectoryFramesError(ValueError):
+    """轨迹不足以计算位移时抛出。"""
+
+
 def read_xdatcar(path: str | Path) -> Tuple[np.ndarray, List[str]]:
     """Read VASP XDATCAR and return (positions, element_map)."""
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -66,6 +70,11 @@ def read_xdatcar(path: str | Path) -> Tuple[np.ndarray, List[str]]:
 
     if not frames:
         raise ValueError(f"No trajectory frames found in {path}")
+    if len(frames) < 2:
+        raise InsufficientTrajectoryFramesError(
+            f"At least 2 trajectory frames are required in {path}; "
+            f"found {len(frames)}"
+        )
 
     return np.array(frames), elem_map
 
