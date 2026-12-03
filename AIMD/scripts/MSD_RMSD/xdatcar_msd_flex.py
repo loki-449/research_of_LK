@@ -18,6 +18,7 @@ init_imports()
 
 from path_config import add_work_root_argument, resolve_work_root
 from msd_common import (
+    InsufficientTrajectoryFramesError,
     aimd_dir_of,
     compute_msd_by_element,
     ensure_result_dirs,
@@ -133,7 +134,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     print(f"dt: {timestep} fs ({dt_src})")
-    positions, elem_map = read_xdatcar(xdat)
+    try:
+        positions, elem_map = read_xdatcar(xdat)
+    except InsufficientTrajectoryFramesError as exc:
+        print(f"ERROR: {exc}")
+        return 1
     elements = args.elements or unique_elements(elem_map, order=args.element_order)
     print(
         f"XDATCAR: {xdat}\n"
