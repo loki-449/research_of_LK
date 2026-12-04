@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 from pathlib import Path
 
 ENV_WORK_ROOT = "AIMD_WORK_ROOT"
@@ -14,6 +15,10 @@ RESULT_DAT_DIR = "MSD_data_for_origin"
 RESULT_PNG_DIR = "MSD_png"
 SKIP_DIR_NAMES = frozenset({RESULT_DAT_DIR, RESULT_PNG_DIR, "example"})
 
+UNRESOLVED_ENV_RE = re.compile(
+    r"\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})"
+)
+
 
 def scripts_root() -> Path:
     """脚本包安装根目录（AIMD/scripts/）。"""
@@ -24,7 +29,7 @@ def scripts_root() -> Path:
 
 
 def load_deploy_env(env_file: str | Path | None = None) -> Path | None:
-    """从 deploy.env 加载环境变量（已存在的变量不覆盖）。"""
+    """从 deploy.env 加载环境变量（展开路径变量，已存在的变量不覆盖）。"""
     path = Path(env_file or os.environ.get(ENV_DEPLOY_ENV) or "")
     if not path.is_file():
         return None
@@ -41,6 +46,13 @@ def load_deploy_env(env_file: str | Path | None = None) -> Path | None:
         key = key.strip()
         value = value.strip().strip('"').strip("'")
         if key and key not in os.environ:
+            value = os.path.expanduser(os.path.expandvars(value))
+            unresolved = UNRESOLVED_ENV_RE.search(value)
+            if unresolved:
+                raise ValueError(
+                    f"Unresolved environment variable {unresolved.group(0)!r} "
+                    f"for {key} in {path}"
+                )
             os.environ[key] = value
     return path.resolve()
 
