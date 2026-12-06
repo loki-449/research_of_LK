@@ -101,6 +101,10 @@ python submit_opt.py --max-jobs 4 --resubmit  # 清除标记重新提交
 python submit_opt.py --dry-run                # 只打印计划
 ```
 
+提交前会核对 `POSCAR` 与 `POTCAR` 的元素种类及顺序；任一文件缺失、
+损坏或不一致时，该目录不会调用 `qsub`。重新生成 `POSCAR` 后必须同步
+重跑 `make_potcar.py`。
+
 ## PBS 脚本说明
 
 `opt.pbs` 内嵌 INCAR（ISIF=3 全弛豫），加载模块：
@@ -115,6 +119,7 @@ mpirun -np 64 vasp_std
 | 现象 | 处理 |
 |------|------|
 | POTCAR 失败 | POSCAR 和 opt.pbs 保留，检查 `PBE_LIB` 路径 |
+| 提示 POSCAR/POTCAR 不一致 | 重跑 `make_potcar.py`，确认 POTCAR 与当前 POSCAR 对应 |
 | qsub 失败 | 确认在 PBS 登录节点运行，`qstat` 可用 |
 | 重复提交被跳过 | 删除 `opt/.pbs_submitted` 或使用 `--resubmit` |
 | 目录未创建 | 先运行 `setup_opt_workflow.py`，检查 QE 文件夹命名 |
