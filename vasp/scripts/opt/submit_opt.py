@@ -25,7 +25,12 @@ init_imports()
 
 from path_config import add_work_root_argument, env_int, resolve_work_root
 from path_config import ENV_SUBMIT_MAX_JOBS, ENV_SUBMIT_WAIT_INTERVAL
-from vasp_common import OPT_PBS_SCRIPT, OPT_SUBDIR, iter_opt_work_dirs
+from vasp_common import (
+    OPT_PBS_SCRIPT,
+    OPT_SUBDIR,
+    iter_opt_work_dirs,
+    vasp_inputs_complete,
+)
 
 MARKER_NAME = ".pbs_submitted"
 
@@ -158,6 +163,11 @@ def chmod_executable(script: Path, dry_run: bool) -> None:
 
 def qsub_job(opt_dir: Path, dry_run: bool) -> str:
     script = opt_dir / OPT_PBS_SCRIPT
+    if not vasp_inputs_complete(opt_dir):
+        raise RuntimeError(
+            "refusing qsub: POSCAR/POTCAR are missing, malformed, "
+            f"or use different element orders in {opt_dir}"
+        )
     if dry_run:
         print(f"  [dry-run] qsub {script} (cwd={opt_dir})")
         return "dry-run"

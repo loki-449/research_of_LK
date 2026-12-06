@@ -229,11 +229,11 @@ QE 文件夹名：`Ag-H-50GPa-300K`
 |------|------|
 | **用途** | 批量 `qsub opt.pbs` |
 | **命令** | `$VASP_PYTHON $SCR/opt/submit_opt.py` 或 `$WR` |
-| **输入** | `$WR/*/*/opt/opt.pbs`（通过 `iter_opt_work_dirs` 扫描） |
+| **输入** | `$WR/*/*/opt/{opt.pbs,POSCAR,POTCAR}`；POSCAR/POTCAR 元素种类及顺序必须一致 |
 | **生成物** | `.pbs_submitted`（提交标记） |
 | **生成路径** | `$WR/<A>/<B>/opt/.pbs_submitted` |
 | **VASP 运行后** | `$WR/<A>/<B>/opt/CONTCAR`（**非本脚本生成**，VASP 产出） |
-| **依赖库** | `vasp_common.iter_opt_work_dirs` |
+| **依赖库** | `vasp_common.iter_opt_work_dirs`、`vasp_inputs_complete` |
 | **可选** | `--resubmit` `--max-jobs N` `--dry-run` `--clear-markers` |
 
 ---
