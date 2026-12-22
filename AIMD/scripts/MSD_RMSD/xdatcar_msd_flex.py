@@ -118,19 +118,20 @@ def print_summary(results, n_frames: int) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     xdat = Path(args.xdatcar)
-    system_dir = system_dir_from_xdatcar(xdat)
+
+    try:
+        system_dir = system_dir_from_xdatcar(xdat)
+        timestep, dt_src = resolve_dt(aimd_dir_of(system_dir), cli_dt=args.dt)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"ERROR: {exc}")
+        return 1
+
     system_a = system_dir.name
     work_root = (
         resolve_work_root(args.work_root)
         if args.work_root
         else system_dir.parent
     )
-
-    try:
-        timestep, dt_src = resolve_dt(aimd_dir_of(system_dir), cli_dt=args.dt)
-    except FileNotFoundError as exc:
-        print(f"ERROR: {exc}")
-        return 1
 
     print(f"dt: {timestep} fs ({dt_src})")
     positions, elem_map = read_xdatcar(xdat)
