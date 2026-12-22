@@ -14,6 +14,7 @@ dt 备注:
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
 from pathlib import Path
@@ -188,10 +189,14 @@ def match_columns(columns: List[str], pattern: str) -> List[str]:
 
 def system_dir_from_xdatcar(xdatcar: str | Path) -> Path:
     """.../<A>/AIMD/XDATCAR → <A>。"""
-    p = Path(xdatcar).resolve()
-    if p.parent.name == AIMD_SUBDIR:
-        return p.parent.parent
-    return p.parent
+    logical_path = Path(os.path.abspath(os.fspath(Path(xdatcar).expanduser())))
+    if logical_path.name != "XDATCAR" or logical_path.parent.name != AIMD_SUBDIR:
+        raise ValueError(
+            f"XDATCAR must use the '<system>/{AIMD_SUBDIR}/XDATCAR' layout: "
+            f"{logical_path}"
+        )
+    p = logical_path.resolve()
+    return p.parent.parent
 
 
 def aimd_dir_of(system_dir: str | Path) -> Path:

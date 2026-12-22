@@ -109,7 +109,11 @@ def extract_one(
     no_publish: bool,
     dry_run: bool,
 ) -> bool:
-    system_dir = system_dir_from_xdatcar(xdatcar)
+    try:
+        system_dir = system_dir_from_xdatcar(xdatcar)
+    except ValueError as exc:
+        print(f"  ERROR: {exc}")
+        return False
     system_a = system_dir.name
     aimd_dir = aimd_dir_of(system_dir)
     wr = work_root or system_dir.parent
@@ -185,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     xdat = Path(args.xdatcar)
-    wr = resolve_work_root(args.work_root) if args.work_root else system_dir_from_xdatcar(xdat).parent
+    wr = resolve_work_root(args.work_root) if args.work_root else None
     out = Path(args.output) if args.output else None
     ok = extract_one(
         xdat,
