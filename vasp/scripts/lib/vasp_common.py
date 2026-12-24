@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -444,24 +445,47 @@ def assemble_potcar(
     pbe_lib: str | Path = DEFAULT_PBE_LIB,
     keep_single_files: bool = False,
 ) -> Dict[str, Dict[str, Any]]:
-    """Assemble multi-element POTCAR: copy singles, then cat in order.
+    """在独立暂存目录中组装 POTCAR，再原子替换正式文件。
 
     Workflow (matches setup_elf.sh):
-      1. cp <lib>/.../POTCAR  ->  <target>/<Elem>.POTCAR
-      2. cat <Elem>.POTCAR ... ->  <target>/POTCAR
+      1. cp <lib>/.../POTCAR  ->  <staging>/<Elem>.POTCAR
+      2. cat <Elem>.POTCAR ... ->  <staging>/POTCAR
       3. remove <Elem>.POTCAR unless keep_single_files=True
 
     Returns mapping {element: source_directory_name}.
     """
     out = Path(output)
     target_dir = out.parent
-    sources = copy_single_potcars(elements, target_dir, pbe_lib=pbe_lib)
-    cat_potcar_in_order(
-        elements,
-        target_dir,
-        output_name=out.name,
-        remove_singles=not keep_single_files,
-    )
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(
+        dir=target_dir,
+        prefix=f".{out.name}.",
+    ) as staging_name:
+        staging_dir = Path(staging_name)
+        sources = copy_single_potcars(elements, staging_dir, pbe_lib=pbe_lib)
+        staged_final = cat_potcar_in_order(
+            elements,
+            staging_dir,
+            output_name="POTCAR",
+            remove_singles=False,
+        )
+
+        if keep_single_files:
+            for elem in elements:
+                os.replace(
+                    staging_dir / f"{elem}.POTCAR",
+                    target_dir / f"{elem}.POTCAR",
+                )
+
+        os.replace(staged_final, out)
+
+        if not keep_single_files:
+            for elem in elements:
+                single = target_dir / f"{elem}.POTCAR"
+                if single != out:
+                    single.unlink(missing_ok=True)
+
     return sources
 
 
